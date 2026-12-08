@@ -83,6 +83,10 @@ void LLVMGoAppendToUsed(LLVMModuleRef M, LLVMValueRef *Values, unsigned Count);
 void LLVMGoAppendToCompilerUsed(LLVMModuleRef M, LLVMValueRef *Values,
                                 unsigned Count);
 
+// LLVMGoInternalize sets all definitions except Preserve to internal linkage.
+LLVMBool LLVMGoInternalize(LLVMModuleRef M, LLVMValueRef *Preserve,
+                           unsigned Count);
+
 LLVMValueRef LLVMGoGetInlineAsm(LLVMTypeRef Ty, char *AsmString,
                                 size_t AsmStringSize, char *Constraints,
                                 size_t ConstraintsSize, LLVMBool HasSideEffects,

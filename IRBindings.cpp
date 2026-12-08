@@ -22,6 +22,7 @@
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/LLVMContext.h"
 #include "llvm/IR/Module.h"
+#include "llvm/Transforms/IPO/Internalize.h"
 #include "llvm/Transforms/Utils/ModuleUtils.h"
 
 using namespace llvm;
@@ -153,4 +154,14 @@ void LLVMGoAppendToUsed(LLVMModuleRef M, LLVMValueRef *Values, unsigned Count) {
 void LLVMGoAppendToCompilerUsed(LLVMModuleRef M, LLVMValueRef *Values,
                                 unsigned Count) {
   appendToCompilerUsed(*unwrap(M), unwrapGlobalValues(Values, Count));
+}
+
+LLVMBool LLVMGoInternalize(LLVMModuleRef M, LLVMValueRef *Preserve,
+                           unsigned Count) {
+  SmallPtrSet<const GlobalValue *, 8> Set;
+  for (unsigned i = 0; i < Count; i++)
+    Set.insert(unwrap<GlobalValue>(Preserve[i]));
+  return internalizeModule(*unwrap(M), [&](const GlobalValue &GV) {
+    return Set.contains(&GV);
+  });
 }

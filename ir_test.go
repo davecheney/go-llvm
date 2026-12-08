@@ -401,3 +401,48 @@ func TestAppendToUsed(t *testing.T) {
 		}
 	}
 }
+
+func TestInternalize(t *testing.T) {
+	ctx := NewContext()
+	defer ctx.Dispose()
+	mod := ctx.NewModule("")
+	defer mod.Dispose()
+
+	ftyp := FunctionType(ctx.VoidType(), nil, false)
+	define := func(name string) Value {
+		fn := AddFunction(mod, name, ftyp)
+		builder := ctx.NewBuilder()
+		defer builder.Dispose()
+		builder.SetInsertPointAtEnd(ctx.AddBasicBlock(fn, "entry"))
+		builder.CreateRetVoid()
+		return fn
+	}
+	main := define("main")
+	helper := define("helper")
+	used := define("used")
+	decl := AddFunction(mod, "decl", ftyp)
+	g := AddGlobal(mod, ctx.Int32Type(), "g")
+	g.SetInitializer(ConstInt(ctx.Int32Type(), 0, false))
+	mod.AppendToUsed(used)
+
+	if !mod.Internalize(main) {
+		t.Fatal("Internalize reported no change")
+	}
+	for _, tc := range []struct {
+		value Value
+		want  Linkage
+	}{
+		{main, ExternalLinkage},
+		{helper, InternalLinkage},
+		{used, ExternalLinkage},
+		{decl, ExternalLinkage},
+		{g, InternalLinkage},
+	} {
+		if got := tc.value.Linkage(); got != tc.want {
+			t.Errorf("%s: got linkage %d, want %d", tc.value.Name(), got, tc.want)
+		}
+	}
+	if mod.Internalize(main) {
+		t.Error("second Internalize reported a change")
+	}
+}

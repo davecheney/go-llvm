@@ -1049,6 +1049,13 @@ func (m Module) AppendToCompilerUsed(values ...Value) {
 	C.LLVMGoAppendToCompilerUsed(m.C, ptr, n)
 }
 
+// Internalize sets all definitions in the module except the values in
+// preserve to internal linkage. It returns true if it changed the module.
+func (m Module) Internalize(preserve ...Value) bool {
+	ptr, n := llvmValueRefs(preserve)
+	return C.LLVMGoInternalize(m.C, ptr, n) != 0
+}
+
 func (m Module) FirstGlobal() (v Value)   { v.C = C.LLVMGetFirstGlobal(m.C); return }
 func (m Module) LastGlobal() (v Value)    { v.C = C.LLVMGetLastGlobal(m.C); return }
 func NextGlobal(v Value) (rv Value)       { rv.C = C.LLVMGetNextGlobal(v.C); return }
