@@ -48,3 +48,25 @@ func (c Context) ParseBitcodeFile(name string) (Module, error) {
 	C.free(unsafe.Pointer(errmsg))
 	return Module{}, err
 }
+
+// ParseBitcodeFileLazy is like ParseBitcodeFile, but LLVM reads a function body
+// only when it needs that body.
+func (c Context) ParseBitcodeFileLazy(name string) (Module, error) {
+	cfilename := C.CString(name)
+	defer C.free(unsafe.Pointer(cfilename))
+	var buf C.LLVMMemoryBufferRef
+	var errmsg *C.char
+	if C.LLVMCreateMemoryBufferWithContentsOfFile(cfilename, &buf, &errmsg) != 0 {
+		err := errors.New(C.GoString(errmsg))
+		C.LLVMDisposeMessage(errmsg)
+		return Module{}, err
+	}
+
+	// The module owns buf if the call succeeds.
+	var m Module
+	if C.LLVMGetBitcodeModuleInContext2(c.C, buf, &m.C) != 0 {
+		C.LLVMDisposeMemoryBuffer(buf)
+		return Module{}, errors.New("could not read bitcode from " + name)
+	}
+	return m, nil
+}
